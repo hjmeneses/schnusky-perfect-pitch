@@ -2,7 +2,7 @@
 
 Native OBS Studio voice filter that snaps a singing voice to the notes of a scale in real time, from the hard-snap "retro 1998" stepped sound to gentle correction. Part of SchnuskySoft.
 
-Status: milestone 1 (Retro engine, fixed key and scale) implemented, not released yet. See [`docs/specs.md`](docs/specs.md) (in Spanish).
+Status: milestone 1 (Retro engine, fixed key and scale) released as 0.1.0. See [`docs/specs.md`](docs/specs.md) (in Spanish).
 
 Sibling of [Schnusky Natural Pitch](https://github.com/hjmeneses/schnusky-natural-pitch), whose pitch detector and voicing detector it reuses.
 
