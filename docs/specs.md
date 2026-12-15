@@ -83,6 +83,20 @@ Entrada → Downmix mono → Ring buffer
 - Escala: Mayor, Menor natural, Menor armónica, Pentatónica mayor, Pentatónica menor, Cromática, Personalizada.
 - Personalizada: 12 casillas, una por nota.
 
+**Implementación (2026-12-15):**
+
+- YIN y `VoicingDetector` copiados de Natural Pitch con el espacio de nombres `spp` (dos plugins cargados en el mismo OBS no deben compartir símbolos).
+- **Márgenes** (con F0 mínimo de 70 Hz a 48 kHz): `MARGEN_MIN` = 3 + 0.45 × fundido máximo = 312 muestras; `MARGEN_MAX` = `MARGEN_MIN` + 1.1 × periodo más largo + 2 = 1069. Durante un fundido no empieza otro salto y la corriente que se desvanece sigue moviéndose al ratio, de ahí el 0.45 (ratio hasta 1.414) y el 0.3 de holgura arriba (ratio desde 0.707). **Latencia máxima: 1276 muestras = 26.6 ms**, la que muestran las propiedades.
+- **Salto:** largo en [0.9 T, 1.1 T], el de mayor correlación normalizada del último periodo antes de ambos puntos (el pasado siempre está en el anillo); fundido Hann de un periodo (mínimo 5 ms). En tramos sordos, 10 ms con fundido de 5 ms.
+- **Tono en la posición de lectura:** cada estimación de YIN se guarda con la muestra del centro de lo que analizó (1.5 periodos máximos menos medio periodo detrás de la más nueva) y el tono de la muestra que se está leyendo se interpola entre las dos estimaciones que la rodean. Así el puntero, que se mueve entre 6 y 22 ms atrás, usa el tono de su propia muestra.
+- **Cuantización por muestra** sobre ese tono interpolado, con histéresis. Corrección limitada a ±6 st (el hueco más grande de una escala personalizada de una nota).
+- **Retune 0** usa un suavizado mínimo de 1.5 ms: las estimaciones llegan cada ~5 ms y un escalón tan corto suena a cremallera; 1.5 ms sigue siendo un salto instantáneo al oído.
+- **Guarda de octava:** un salto de más de 9 st tiene que repetirse en 3 estimaciones (~15 ms) antes de creerlo; mientras, se mantiene el tono anterior. Tras ~100 ms sordos se olvida.
+- **Mezcla:** la voz seca sale del centro del rango de márgenes; los valores intermedios suenan doblados (documentado en la ayuda).
+- **Presets:** solo *Retro 1998* (Retune 0, Parpadeo 10, Mezcla 100) y *Personalizado*; *Hard Snap* y *Suave* llegan con el motor Moderno. Los presets no tocan la tonalidad ni la escala.
+- Medido con `dsp-tests` (48 kHz): La3 +40 cents sostenido → 0.0 cents de La3, 9 empalmes en 2 s; glissando Sol3 → Mi4 en 4 s → 98 % de las estimaciones a menos de 15 cents de una nota de Do mayor (la entrada, 16 %); paso máximo entre muestras 0.95× el de la entrada (sin clics); tono que se mueve ±2.8 st alrededor de 150 Hz → mediana de 26 a 2.9 cents de una nota (cromática); ruido blanco → idéntico a la entrada retrasada (−200 dB), sin empalmes; escala de una sola nota (La) con Mi3 → +5.00 st.
+- Voz hablada real (~98 Hz, 20 s, Do mayor): mediana de 48 a 16 cents de la nota más cercana. El habla cambia de tono más rápido que una ventana de YIN y la medición promedia los escalones; la evaluación que cuenta es con voz cantada.
+
 **Criterio de salida:**
 
 - Un glissando sintético lento sale como escalera limpia, sin clics en los saltos.
