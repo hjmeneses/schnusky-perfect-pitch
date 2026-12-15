@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 
 namespace spp {
 
@@ -43,7 +44,7 @@ public:
 	int center_delay() const { return (d_min_ + d_max_) / 2; }
 
 	// Input sample `delay` samples ago (zeros before the start)
-	float tap(int delay) const { return ring_[static_cast<size_t>((n_ - delay) & kMask)]; }
+	float tap(int delay) const { return ring_[static_cast<std::size_t>((n_ - delay) & kMask)]; }
 
 	int jumps() const { return jumps_; } // splices made since reset (tests)
 
