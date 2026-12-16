@@ -1,0 +1,16 @@
+{
+  "display_name": "Schnusky Perfect Pitch",
+  "id": "com.github.hjmeneses.schnusky-perfect-pitch",
+  "version": "@PLUGIN_VERSION@",
+  "authors": ["hjmeneses"],
+  "name": "schnusky-perfect-pitch",
+  "description": "Native OBS Studio voice filter that snaps singing to the notes of a scale in real time, from retro hard-snap to gentle correction",
+  "os_arch": "windows-x64, macos, ubuntu-x86_64",
+  "urls": {
+    "repository": "https://github.com/hjmeneses/schnusky-perfect-pitch",
+    "website": "https://github.com/hjmeneses/schnusky-perfect-pitch",
+    "support": "https://github.com/hjmeneses/schnusky-perfect-pitch/issues"
+  },
+  "has_banner": false,
+  "has_icon": false
+}
