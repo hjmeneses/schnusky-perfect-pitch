@@ -128,7 +128,7 @@ El mismo cuantizador con PSOLA como motor, conservando los formantes.
 
 ---
 
-### Hito 3 — Color de época y editor
+### Hito 3 — Color de época, editor y medir la voz
 
 **Color de época (solo en el preset Retro 1998, ajustable en Advanced):**
 
@@ -141,12 +141,54 @@ El mismo cuantizador con PSOLA como motor, conservando los formantes.
 - **Vista de notas:** curva de F0 de entrada (punteada) contra la corregida, sobre las líneas de la escala activa, ~5 s de historia. Los datos salen de `SampleTap` / `telemetry-buffer.hpp`.
 - Teclado de 12 notas para editar la escala personalizada.
 
-**Atajos de OBS:** siguiente o anterior tonalidad, cambio de escala y bypass, para usarlos en vivo durante una canción.
+**Atajos de OBS:** siguiente o anterior tonalidad, cambio de escala y bypass, para usarlos en vivo durante una canción. El bypass es un A/B: conserva la latencia y cambia entre voz corregida y original con un fundido de 10 ms, igual que *Desactivar corrección*.
+
+**Medir mi voz (calibración del rango de F0):**
+
+La latencia máxima sale del F0 mínimo (26.6 ms con 70 Hz). Casi nadie canta tan grave, así que medir la voz real baja la latencia sin que el usuario tenga que adivinar Hz.
+
+- Botón **Medir mi voz** en las propiedades (y en el editor). Al pulsarlo, el filtro junta durante 8 s las estimaciones de YIN de los tramos sonoros en un histograma preasignado (por semitono, de 40 a 1200 Hz). El callback de audio solo suma contadores atómicos mientras dura la medición; no hay asignaciones.
+- Al terminar, desde el hilo de la interfaz: F0 mínimo = percentil 5 bajado 4 semitonos; F0 máximo = percentil 95 subido 4 semitonos; ambos redondeados y limitados a 50–1200 Hz. Se escriben en *Tono más grave* y *Tono más agudo* y se recalculan los márgenes.
+- Si hubo menos de 1.5 s de voz sonora, no se cambia nada y se avisa "No se oyó suficiente voz; canta durante la medición".
+- Muestra el resultado: rango medido (notas y Hz) y la latencia nueva contra la anterior.
+- Pensado para cantar unas frases, incluida la nota más grave de la canción; el texto de ayuda lo dice.
+
+**Grabar 5 s y escuchar (editor):**
+
+Escucharse en vivo con retraso engaña: el oído mezcla la voz por el cráneo con la procesada. El editor graba 5 s de la salida del filtro y los reproduce, para juzgar el sonido como lo oye el público.
+
+- La grabación usa el `SampleTap` del editor con un anillo de 5 s que se reserva al abrir el editor, no en el callback.
+- Reproducción desde el hilo de la interfaz por la salida de audio predeterminada del sistema. No pasa por OBS ni por la transmisión.
+- Botones *Grabar 5 s*, *Escuchar* y *Escuchar original* (la entrada alineada, para comparar).
 
 **Criterio de salida:**
 
 - El editor no agrega trabajo al callback de audio con la ventana cerrada.
 - Los atajos cambian la tonalidad sin clics (con el fundido del cuantizador).
+- *Medir mi voz* con la voz real del usuario cantando deja un F0 mínimo que contiene todas sus notas y baja la latencia máxima (objetivo: ≤ 18 ms para una voz de hombre que canta desde ~100 Hz).
+- La medición no produce clics ni cambia el sonido mientras corre.
+
+---
+
+### Hito 4 — Armonía en la escala
+
+Una segunda voz que canta un intervalo **dentro de la escala**, no un intervalo fijo: sobre Do mayor, una tercera arriba de Do es Mi (4 st) y de Re es Fa (3 st). Es el sonido de coro doblado de finales de los 90 y aprovecha que el cuantizador ya sabe la tonalidad y la nota objetivo.
+
+- **Requiere el motor Moderno** (Hito 2): un segundo `PsolaShifter` comparte las marcas de pitch y los granos del principal, con su propio ratio por grano. Sin latencia extra: mismo lookahead.
+- **Intervalo** (en grados de la escala): tercera arriba, tercera abajo, quinta arriba, sexta abajo, octava abajo. La nota de la armonía se calcula desde la nota objetivo ya cuantizada, contando grados en la escala activa; con la cromática, los grados son semitonos (tercera = 4 st, quinta = 7 st).
+- **Nivel de armonía** (0–100 %, 0 = apagada) y **Paneo de armonía** (solo con salida estéreo; la voz principal sigue al centro).
+- **Retune propio:** la armonía usa el mismo Retune que la voz principal, para que los escalones caigan juntos.
+- La armonía solo suena en tramos sonoros (vocales y nasales); consonantes y respiraciones salen solo de la voz principal, o sonaría a eco.
+- Formantes conservados (PSOLA); con intervalos grandes (sexta, octava) se nota el cambio de timbre, y está bien: es una segunda voz.
+
+**Criterio de salida:**
+
+- Sobre una nota sostenida, la armonía queda a menos de 5 cents de la nota de la escala esperada.
+- Al cambiar de nota con Retune 0, la armonía salta en el mismo grano que la voz principal.
+- Sin clics ni zumbido en consonantes con la armonía al 100 %.
+- Probado de oído con la voz real del usuario cantando.
+
+La idea de medir la voz, la de escucharse grabado y la de una capa de armonía vienen de [Xyron Voice Changer](https://github.com/Xyronb1/Xyron-Voice-Changer) (Apache-2.0). Solo se toman las ideas; el código es propio.
 
 ---
 
@@ -185,8 +227,9 @@ Orden de prioridad cuando exista: **melodía del MIDI → tonalidad del MIDI →
 
 ### 4.2 Advanced DSP (colapsado)
 
-- F0 mínimo y máximo
+- F0 mínimo y máximo, con el botón *Medir mi voz* (desde el Hito 3)
 - Motor: Retro / Moderno (desde el Hito 2)
+- Armonía: intervalo, nivel y paneo (desde el Hito 4, solo motor Moderno)
 - Tolerancia y Vibrato (desde el Hito 2)
 - Color de época (desde el Hito 3)
 - Bypass por etapa (para depuración)
@@ -263,7 +306,7 @@ El código de Natural Pitch se **copia**, no se comparte. Si los dos plugins div
 ## 8. Fuera de alcance (por ahora)
 
 - MIDI y cualquier fuente de notas que no sea la escala de las propiedades (ver *Futuro*).
-- Armonías o voces adicionales.
+- Más de una voz de armonía, o armonías que no sigan la escala (la única armonía está en el Hito 4).
 - Voces polifónicas, música, coros.
 - Modelos de IA o procesamiento en GPU.
 
@@ -279,3 +322,6 @@ El código de Natural Pitch se **copia**, no se comparte. Si los dos plugins div
 | Clics en los saltos de ciclo | Búsqueda del punto de mayor similitud y crossfade de un periodo |
 | Latencia variable del motor Retro | Mostrar la máxima; los márgenes la acotan |
 | Desborde del puntero en consonantes | Control de márgenes siempre activo |
+| *Medir mi voz* deja fuera una nota grave que no se cantó al medir | Margen de 4 st bajo el percentil 5; la ayuda pide cantar la nota más grave |
+| La armonía suena a eco en consonantes | Solo en tramos sonoros, con el veto del detector de sonoridad |
+| El Qt de OBS no trae Qt Multimedia para *Escuchar* | Reproducir con la API de audio del sistema (WASAPI, CoreAudio, PulseAudio/PipeWire) desde el editor |
